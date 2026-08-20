@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trafalgar — Travel Deeper</title>
+<meta name="description" content="Small-group guided journeys to the far corners of the map. Trafalgar takes you further, with people who know the way." />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Tailwind (CDN build) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:    '#14231C',
+          canvas: '#FBF7EE',
+          gold:   '#C89B3C',
+          rust:   '#A64B2A',
+          slate:  '#2B2F2A',
+          mist:   '#E3DBC6',
+        },
+        fontFamily: {
+          display: ['"Fraunces"', 'serif'],
+          body: ['"Inter"', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+        },
+      },
+    },
+  }
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body { background-color: #FBF7EE; }
+
+  /* Perforated "ticket" divider between the image and the details of a journey card */
+  .ticket-perf {
+    position: relative;
+    border-top: 2px dashed #E3DBC6;
+  }
+  .ticket-perf::before,
+  .ticket-perf::after {
+    content: "";
+    position: absolute;
+    top: -10px;
+    width: 20px;
+    height: 20px;
+    background: #FBF7EE;
+    border-radius: 9999px;
+  }
+  .ticket-perf::before { left: -10px; }
+  .ticket-perf::after  { right: -10px; }
+
+  /* Dashed flight-path line used in the hero + route strip */
+  .flight-path {
+    stroke-dasharray: 6 8;
+    animation: dashmove 40s linear infinite;
+  }
+  @keyframes dashmove {
+    to { stroke-dashoffset: -1000; }
+  }
+
+  /* Reveal-on-scroll */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flight-path { animation: none; }
+    .reveal { transition: none; opacity: 1; transform: none; }
+  }
+
+  ::selection { background: #C89B3C; color: #14231C; }
+
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid #C89B3C;
+    outline-offset: 3px;
+  }
+
+  .num-eyebrow { letter-spacing: 0.14em; }
+</style>
+</head>
+
+<body class="font-body text-slate antialiased">
+
+<!-- ============ ANNOUNCEMENT BAR ============ -->
+<div class="bg-ink text-canvas text-center text-xs sm:text-sm font-mono tracking-wide py-2 px-4">
+  Small groups, 30 travellers or fewer — on every single journey
+</div>
+
+<!-- ============ NAV ============ -->
+<header id="site-nav" class="sticky top-0 z-50 transition-colors duration-300 bg-transparent">
+  <nav class="max-w-7xl mx-auto flex items-center justify-between px-5 sm:px-8 py-5">
+    <a href="#top" class="font-display text-2xl sm:text-3xl tracking-tight text-canvas font-semibold" id="logo-text">
+      Trafalgar
+    </a>
+
+    <div class="hidden md:flex items-center gap-9 font-body text-sm font-medium">
+      <a href="#journeys" class="nav-link text-canvas/90 hover:text-gold transition-colors">Journeys</a>
+      <a href="#destinations" class="nav-link text-canvas/90 hover:text-gold transition-colors">Destinations</a>
+      <a href="#why" class="nav-link text-canvas/90 hover:text-gold transition-colors">Why Us</a>
+      <a href="#stories" class="nav-link text-canvas/90 hover:text-gold transition-colors">Stories</a>
+    </div>
+
+    <a href="#plan" class="hidden md:inline-flex items-center gap-2 bg-gold hover:bg-gold/90 text-ink text-sm font-semibold px-5 py-2.5 rounded-full transition-colors">
+      Plan My Trip
+    </a>
+
+    <!-- Mobile menu button -->
+    <button id="menu-btn" aria-label="Toggle menu" aria-expanded="false" class="md:hidden text-canvas">
+      <svg id="icon-open" xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+      </svg>
+      <svg id="icon-close" xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </nav>
+
+  <!-- Mobile menu panel -->
+  <div id="mobile-menu" class="hidden md:hidden bg-ink border-t border-canvas/10">
+    <div class="flex flex-col gap-1 px-5 py-4 font-body text-base">
+      <a href="#journeys" class="py-2.5 text-canvas/90">Journeys</a>
+      <a href="#destinations" class="py-2.5 text-canvas/90">Destinations</a>
+      <a href="#why" class="py-2.5 text-canvas/90">Why Us</a>
+      <a href="#stories" class="py-2.5 text-canvas/90">Stories</a>
+      <a href="#plan" class="mt-2 inline-flex justify-center bg-gold text-ink font-semibold px-5 py-2.5 rounded-full">Plan My Trip</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section id="top" class="relative -mt-[68px] min-h-[92vh] flex items-end overflow-hidden">
+  <img
+    src="https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1800&q=80"
+    alt="Terraced ruins of Machu Picchu at sunrise, surrounded by green mountains and low cloud"
+    class="absolute inset-0 w-full h-full object-cover" />
+  <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/20"></div>
+
+  <div class="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 pb-20 pt-40">
+    <p class="font-mono num-eyebrow text-gold text-xs sm:text-sm uppercase mb-5">Journey No. 014 — Sacred Valley, Peru</p>
+    <h1 class="font-display text-canvas text-[2.75rem] leading-[1.05] sm:text-6xl md:text-7xl max-w-3xl font-semibold">
+      Travel deeper.<br />Wander further.
+    </h1>
+    <p class="text-canvas/85 text-base sm:text-lg max-w-xl mt-6 leading-relaxed">
+      Small-group journeys built around the people who actually live where you're going —
+      local guides, backroad routes, and mornings that don't start with a tour bus horn.
+    </p>
+
+    <div class="flex flex-wrap items-center gap-4 mt-9">
+      <a href="#journeys" class="inline-flex items-center gap-2 bg-gold hover:bg-gold/90 text-ink font-semibold text-sm px-6 py-3.5 rounded-full transition-colors">
+        Explore Journeys
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+      </a>
+      <a href="#stories" class="inline-flex items-center gap-2 text-canvas font-semibold text-sm px-6 py-3.5 rounded-full border border-canvas/40 hover:border-canvas transition-colors">
+        Hear From Travellers
+      </a>
+    </div>
+  </div>
+
+  <!-- Flight-path signature strip -->
+  <svg viewBox="0 0 1200 90" class="relative z-10 w-full h-16 sm:h-20" preserveAspectRatio="none">
+    <path d="M0,60 C150,10 300,80 450,45 C600,10 750,75 900,40 C1000,18 1100,55 1200,30"
+          fill="none" stroke="#C89B3C" stroke-width="2" class="flight-path" opacity="0.85" />
+    <circle cx="150" cy="24" r="4" fill="#C89B3C"/>
+    <circle cx="600" cy="22" r="4" fill="#C89B3C"/>
+    <circle cx="1030" cy="45" r="4" fill="#C89B3C"/>
+  </svg>
+</section>
+
+<!-- ============ STATS STRIP ============ -->
+<section class="bg-ink border-t border-canvas/10">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid grid-cols-3 gap-6 text-center">
+    <div>
+      <p class="font-display text-3xl sm:text-4xl text-canvas font-semibold">120+</p>
+      <p class="font-mono text-[11px] sm:text-xs tracking-wide text-canvas/60 uppercase mt-1">Journeys mapped</p>
+    </div>
+    <div class="border-x border-canvas/15">
+      <p class="font-display text-3xl sm:text-4xl text-canvas font-semibold">6</p>
+      <p class="font-mono text-[11px] sm:text-xs tracking-wide text-canvas/60 uppercase mt-1">Continents covered</p>
+    </div>
+    <div>
+      <p class="font-display text-3xl sm:text-4xl text-canvas font-semibold">≤30</p>
+      <p class="font-mono text-[11px] sm:text-xs tracking-wide text-canvas/60 uppercase mt-1">Guests per group</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURED JOURNEYS ============ -->
+<section id="journeys" class="max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-28">
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-14 reveal">
+    <div>
+      <p class="font-mono num-eyebrow text-rust text-xs uppercase mb-3">Boarding now</p>
+      <h2 class="font-display text-4xl sm:text-5xl text-ink font-semibold">Featured journeys</h2>
+    </div>
+    <p class="text-slate/70 max-w-sm text-sm leading-relaxed">
+      Four routes, four very different rhythms — pick the one that matches how you actually
+      like to travel, not just where you want to end up.
+    </p>
+  </div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+
+    <!-- Card 1 -->
+    <article class="reveal group">
+      <div class="rounded-2xl overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=800&q=80"
+             alt="Lion resting on the savannah grass during golden hour in Kenya"
+             class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500" />
+      </div>
+      <div class="ticket-perf mx-2 pt-5">
+        <p class="font-mono text-[11px] text-rust tracking-wide uppercase">NBO → MRA → SER</p>
+        <h3 class="font-display text-xl text-ink font-semibold mt-1.5">Kenyan Safari Circuit</h3>
+        <p class="text-sm text-slate/70 mt-2 leading-relaxed">Dawn game drives across the Maasai Mara with a naturalist guide, plus two nights with a local conservancy family.</p>
+        <div class="flex items-center justify-between mt-5 pt-4 border-t border-mist">
+          <span class="font-mono text-xs text-slate/60">9 days</span>
+          <a href="#plan" class="text-sm font-semibold text-ink flex items-center gap-1 group-hover:text-rust transition-colors">
+            View journey
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 2 -->
+    <article class="reveal group">
+      <div class="rounded-2xl overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80"
+             alt="Traditional wooden torii gate along a stone pathway in Kyoto, Japan"
+             class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500" />
+      </div>
+      <div class="ticket-perf mx-2 pt-5">
+        <p class="font-mono text-[11px] text-rust tracking-wide uppercase">NRT → KIX → HIJ</p>
+        <h3 class="font-display text-xl text-ink font-semibold mt-1.5">Old Roads of Japan</h3>
+        <p class="text-sm text-slate/70 mt-2 leading-relaxed">Temple towns, a night in a family-run ryokan, and a slow train through the Kiso Valley's cedar forests.</p>
+        <div class="flex items-center justify-between mt-5 pt-4 border-t border-mist">
+          <span class="font-mono text-xs text-slate/60">12 days</span>
+          <a href="#plan" class="text-sm font-semibold text-ink flex items-center gap-1 group-hover:text-rust transition-colors">
+            View journey
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 3 -->
+    <article class="reveal group">
+      <div class="rounded-2xl overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1489749798305-4fea3ae63d43?auto=format&fit=crop&w=800&q=80"
+             alt="Sand dunes and a camel caravan silhouette in the Moroccan Sahara at dusk"
+             class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500" />
+      </div>
+      <div class="ticket-perf mx-2 pt-5">
+        <p class="font-mono text-[11px] text-rust tracking-wide uppercase">RAK → OUA → MER</p>
+        <h3 class="font-display text-xl text-ink font-semibold mt-1.5">Atlas to Sahara</h3>
+        <p class="text-sm text-slate/70 mt-2 leading-relaxed">Berber mountain villages, a night camp under the dunes, and mint tea with the family who's hosted us for a decade.</p>
+        <div class="flex items-center justify-between mt-5 pt-4 border-t border-mist">
+          <span class="font-mono text-xs text-slate/60">8 days</span>
+          <a href="#plan" class="text-sm font-semibold text-ink flex items-center gap-1 group-hover:text-rust transition-colors">
+            View journey
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 4 -->
+    <article class="reveal group">
+      <div class="rounded-2xl overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1476610182048-b716b8518aae?auto=format&fit=crop&w=800&q=80"
+             alt="Volcanic black-sand coastline and waterfall in the Icelandic highlands"
+             class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500" />
+      </div>
+      <div class="ticket-perf mx-2 pt-5">
+        <p class="font-mono text-[11px] text-rust tracking-wide uppercase">KEF → AKU → EGS</p>
+        <h3 class="font-display text-xl text-ink font-semibold mt-1.5">Iceland's Ring Road</h3>
+        <p class="text-sm text-slate/70 mt-2 leading-relaxed">Glacier lagoons, geothermal valleys, and a farmhouse dinner beneath the northern lights (season permitting).</p>
+        <div class="flex items-center justify-between mt-5 pt-4 border-t border-mist">
+          <span class="font-mono text-xs text-slate/60">7 days</span>
+          <a href="#plan" class="text-sm font-semibold text-ink flex items-center gap-1 group-hover:text-rust transition-colors">
+            View journey
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+          </a>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ WHY TRAVEL WITH US ============ -->
+<section id="why" class="bg-mist/40">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-28">
+    <div class="max-w-xl mb-16 reveal">
+      <p class="font-mono num-eyebrow text-rust text-xs uppercase mb-3">The difference</p>
+      <h2 class="font-display text-4xl sm:text-5xl text-ink font-semibold">Why guided, why us</h2>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
+      <div class="reveal">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-rust mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.5-7.5 11.25-7.5 11.25S4.5 18 4.5 10.5a7.5 7.5 0 1115 0z" />
+        </svg>
+        <h3 class="font-display text-lg text-ink font-semibold mb-2">Local, not licensed</h3>
+        <p class="text-sm text-slate/70 leading-relaxed">Guides who grew up on the route, not ones reading from a script.</p>
+      </div>
+      <div class="reveal">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-rust mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+        </svg>
+        <h3 class="font-display text-lg text-ink font-semibold mb-2">Small by design</h3>
+        <p class="text-sm text-slate/70 leading-relaxed">30 travellers, max — small enough to fit around one long dinner table.</p>
+      </div>
+      <div class="reveal">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-rust mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <h3 class="font-display text-lg text-ink font-semibold mb-2">Everything's included</h3>
+        <p class="text-sm text-slate/70 leading-relaxed">Stays, most meals, and ground transport are already handled before you land.</p>
+      </div>
+      <div class="reveal">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-rust mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z" />
+        </svg>
+        <h3 class="font-display text-lg text-ink font-semibold mb-2">A lighter footprint</h3>
+        <p class="text-sm text-slate/70 leading-relaxed">Money spent on family-run stays and conservancies, not chain hotels.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHERE NEXT / ROUTE STRIP ============ -->
+<section id="destinations" class="max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-28">
+  <div class="max-w-xl mb-14 reveal">
+    <p class="font-mono num-eyebrow text-rust text-xs uppercase mb-3">The map so far</p>
+    <h2 class="font-display text-4xl sm:text-5xl text-ink font-semibold">Where travellers went this year</h2>
+  </div>
+
+  <div class="relative reveal">
+    <svg viewBox="0 0 1000 60" class="w-full h-10 sm:h-14" preserveAspectRatio="none">
+      <path d="M0,30 C120,5 220,55 340,30 C460,5 560,55 680,30 C780,10 880,50 1000,25"
+            fill="none" stroke="#E3DBC6" stroke-width="2" stroke-dasharray="1 10" stroke-linecap="round" />
+    </svg>
+    <div class="flex flex-wrap gap-3 -mt-4 sm:-mt-6">
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">Peru</span>
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">Kenya</span>
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">Japan</span>
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">Morocco</span>
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">Iceland</span>
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">Vietnam</span>
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">Portugal</span>
+      <span class="font-mono text-xs sm:text-sm bg-ink text-canvas px-4 py-2 rounded-full">New Zealand</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TESTIMONIALS ============ -->
+<section id="stories" class="bg-ink">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-28">
+    <div class="max-w-xl mb-14 reveal">
+      <p class="font-mono num-eyebrow text-gold text-xs uppercase mb-3">Postcards home</p>
+      <h2 class="font-display text-4xl sm:text-5xl text-canvas font-semibold">What travellers wrote back</h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-8">
+      <blockquote class="reveal bg-canvas/[0.04] border border-canvas/10 rounded-2xl p-7">
+        <span class="font-display text-4xl text-gold leading-none">"</span>
+        <p class="text-canvas/90 text-sm leading-relaxed mt-2">Our guide in the Sacred Valley knew every farmer we passed by name. It stopped feeling like a tour by day two.</p>
+        <footer class="mt-6 font-mono text-xs text-canvas/50 uppercase tracking-wide">— R. Alam, Sacred Valley trip</footer>
+      </blockquote>
+      <blockquote class="reveal bg-canvas/[0.04] border border-canvas/10 rounded-2xl p-7">
+        <span class="font-display text-4xl text-gold leading-none">"</span>
+        <p class="text-canvas/90 text-sm leading-relaxed mt-2">Thirteen of us in the group and I still had a full conversation with everyone by the end of the week. That's rare.</p>
+        <footer class="mt-6 font-mono text-xs text-canvas/50 uppercase tracking-wide">— M. Osei, Kenyan Safari Circuit</footer>
+      </blockquote>
+      <blockquote class="reveal bg-canvas/[0.04] border border-canvas/10 rounded-2xl p-7">
+        <span class="font-display text-4xl text-gold leading-none">"</span>
+        <p class="text-canvas/90 text-sm leading-relaxed mt-2">The ryokan night wasn't on the brochure highlights, but it's the one I still talk about a year later.</p>
+        <footer class="mt-6 font-mono text-xs text-canvas/50 uppercase tracking-wide">— C. Bergström, Old Roads of Japan</footer>
+      </blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA BANNER ============ -->
+<section id="plan" class="relative overflow-hidden">
+  <img src="https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?auto=format&fit=crop&w=1800&q=80"
+       alt="Sunset over the canals and rooftops of Venice, Italy"
+       class="absolute inset-0 w-full h-full object-cover" />
+  <div class="absolute inset-0 bg-ink/80"></div>
+
+  <div class="relative z-10 max-w-3xl mx-auto text-center px-5 sm:px-8 py-24 sm:py-28">
+    <h2 class="font-display text-4xl sm:text-5xl text-canvas font-semibold">Ready to wander?</h2>
+    <p class="text-canvas/80 mt-4 max-w-lg mx-auto leading-relaxed">
+      Tell us where's been on your mind, and we'll send back a route, a rough budget, and dates that could work.
+    </p>
+
+    <form class="mt-9 flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onsubmit="return false;">
+      <label for="email" class="sr-only">Email address</label>
+      <input id="email" type="email" required placeholder="you@example.com"
+             class="flex-1 rounded-full px-5 py-3.5 text-sm bg-canvas text-ink placeholder-slate/50 border border-canvas/20 focus:outline-none focus:ring-2 focus:ring-gold" />
+      <button type="submit" class="bg-gold hover:bg-gold/90 text-ink font-semibold text-sm px-6 py-3.5 rounded-full transition-colors whitespace-nowrap">
+        Request a Brochure
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="bg-ink border-t border-canvas/10">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 py-16 grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
+    <div>
+      <p class="font-display text-2xl text-canvas font-semibold mb-3">Trafalgar</p>
+      <p class="text-sm text-canvas/60 leading-relaxed max-w-xs">Small-group journeys to places that reward a slower look. Guided, not herded.</p>
+    </div>
+    <div>
+      <p class="font-mono text-xs text-canvas/50 uppercase tracking-wide mb-4">Journeys</p>
+      <ul class="space-y-2.5 text-sm text-canvas/70">
+        <li><a href="#journeys" class="hover:text-gold transition-colors">South America</a></li>
+        <li><a href="#journeys" class="hover:text-gold transition-colors">Africa</a></li>
+        <li><a href="#journeys" class="hover:text-gold transition-colors">Asia</a></li>
+        <li><a href="#journeys" class="hover:text-gold transition-colors">Europe</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-mono text-xs text-canvas/50 uppercase tracking-wide mb-4">Company</p>
+      <ul class="space-y-2.5 text-sm text-canvas/70">
+        <li><a href="#why" class="hover:text-gold transition-colors">Why guided travel</a></li>
+        <li><a href="#stories" class="hover:text-gold transition-colors">Traveller stories</a></li>
+        <li><a href="#" class="hover:text-gold transition-colors">Our guides</a></li>
+        <li><a href="#" class="hover:text-gold transition-colors">Careers</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-mono text-xs text-canvas/50 uppercase tracking-wide mb-4">Stay in the loop</p>
+      <form class="flex gap-2" onsubmit="return false;">
+        <label for="footer-email" class="sr-only">Email address</label>
+        <input id="footer-email" type="email" placeholder="Email address"
+               class="w-full min-w-0 rounded-full px-4 py-2.5 text-sm bg-canvas/[0.06] border border-canvas/15 text-canvas placeholder-canvas/40 focus:outline-none focus:ring-2 focus:ring-gold" />
+        <button type="submit" aria-label="Subscribe" class="shrink-0 bg-gold hover:bg-gold/90 text-ink rounded-full h-10 w-10 flex items-center justify-center transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+  <div class="border-t border-canvas/10">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="text-xs text-canvas/45">© 2026 Trafalgar Journeys. Built as a course project — not affiliated with any travel operator.</p>
+      <div class="flex gap-5 text-xs text-canvas/50">
+        <a href="#" class="hover:text-gold transition-colors">Privacy</a>
+        <a href="#" class="hover:text-gold transition-colors">Terms</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const iconOpen = document.getElementById('icon-open');
+  const iconClose = document.getElementById('icon-close');
+
+  menuBtn.addEventListener('click', () => {
+    const isOpen = !mobileMenu.classList.contains('hidden');
+    mobileMenu.classList.toggle('hidden');
+    iconOpen.classList.toggle('hidden');
+    iconClose.classList.toggle('hidden');
+    menuBtn.setAttribute('aria-expanded', String(!isOpen));
+  });
+
+  // Sticky nav: solid background once scrolled past hero
+  const nav = document.getElementById('site-nav');
+  const logo = document.getElementById('logo-text');
+  const onScroll = () => {
+    if (window.scrollY > 60) {
+      nav.classList.add('bg-ink/95', 'backdrop-blur', 'shadow-sm');
+      nav.classList.remove('bg-transparent');
+    } else {
+      nav.classList.remove('bg-ink/95', 'backdrop-blur', 'shadow-sm');
+      nav.classList.add('bg-transparent');
+    }
+  };
+  window.addEventListener('scroll', onScroll);
+  onScroll();
+
+  // Scroll-reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach((el) => io.observe(el));
+</script>
+
+</body>
+</html>
